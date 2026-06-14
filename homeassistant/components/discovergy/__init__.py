@@ -13,6 +13,11 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.helpers.integration_setup import (
+    async_entry_reload_listener,
+    async_unload_entry as async_unload_entry_helper,
+    store_entry_data,
+)
 
 from .const import DOMAIN
 from .coordinator import DiscovergyUpdateCoordinator
@@ -31,8 +36,6 @@ class DiscovergyData:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Discovergy from a config entry."""
-    hass.data.setdefault(DOMAIN, {})
-
     # init discovergy data class
     discovergy_data = DiscovergyData(
         api_client=pydiscovergy.Discovergy(
@@ -69,23 +72,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         discovergy_data.coordinators[meter.meter_id] = coordinator
 
-    hass.data[DOMAIN][entry.entry_id] = discovergy_data
+    store_entry_data(hass, DOMAIN, entry, discovergy_data)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    entry.async_on_unload(entry.add_update_listener(async_entry_reload_listener))
 
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id)
-
-    return unload_ok
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle an options update."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    return await async_unload_entry_helper(hass, entry, PLATFORMS, DOMAIN)
