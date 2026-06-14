@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from calendar import timegm
 from datetime import datetime, timedelta
+import io
 from logging import getLogger
 import os
 import pickle
@@ -229,6 +230,26 @@ class FeedManager:
         self._firstrun = False
 
 
+class _RestrictedUnpickler(pickle.Unpickler):
+    """Unpickler that only allows safe types for feedreader migration."""
+
+    _ALLOWED_CLASSES = {
+        ("builtins", "dict"),
+        ("time", "struct_time"),
+    }
+
+    def find_class(self, module: str, name: str) -> type:
+        """Only allow safe classes to be unpickled."""
+        if (module, name) in self._ALLOWED_CLASSES:
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(f"Disallowed class: {module}.{name}")
+
+
+def _safe_pickle_load(file: io.BufferedReader) -> dict[str, struct_time]:
+    """Safely load pickle data with restricted unpickler."""
+    return _RestrictedUnpickler(file).load()
+
+
 class StoredData:
     """Represent a data storage."""
 
@@ -260,10 +281,10 @@ class StoredData:
         _LOGGER.debug("Fetching data from legacy file %s", self._legacy_data_file)
         try:
             with open(self._legacy_data_file, "rb") as myfile:
-                return pickle.load(myfile) or {}
+                return _safe_pickle_load(myfile) or {}
         except FileNotFoundError:
             pass
-        except (OSError, pickle.PickleError) as err:
+        except (OSError, pickle.PickleError, ValueError) as err:
             _LOGGER.error(
                 "Error loading data from pickled file %s: %s",
                 self._legacy_data_file,
