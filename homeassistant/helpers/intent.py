@@ -512,9 +512,9 @@ class ServiceIntentHandler(IntentHandler):
         After the timeout the task will continue to run in the background.
         """
         try:
-            await asyncio.wait({task}, timeout=self.service_timeout)
-        except asyncio.TimeoutError:
-            pass
+            done, pending = await asyncio.wait(
+                {task}, timeout=self.service_timeout
+            )
         except asyncio.CancelledError:
             # Task calling us was cancelled, so cancel service call task, and wait for
             # it to be cancelled, within reason, before leaving.
@@ -522,6 +522,16 @@ class ServiceIntentHandler(IntentHandler):
             task.cancel()
             await asyncio.wait({task}, timeout=5)
             raise
+
+        if pending:
+            _LOGGER.warning(
+                "Service call timed out after %s seconds, "
+                "continuing in background: %s",
+                self.service_timeout,
+                task.get_name(),
+            )
+        elif done and task.exception() is not None:
+            raise task.exception()
 
 
 class IntentCategory(Enum):

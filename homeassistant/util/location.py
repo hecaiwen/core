@@ -5,12 +5,15 @@ detect_location_info and elevation are mocked by default during tests.
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 from typing import Any, NamedTuple
 
 import aiohttp
 
 from homeassistant.const import __version__ as HA_VERSION
+
+_LOGGER = logging.getLogger(__name__)
 
 WHOAMI_URL = "https://services.home-assistant.io/whoami/v1"
 WHOAMI_URL_DEV = "https://services-dev.home-assistant.workers.dev/whoami/v1"
@@ -162,11 +165,13 @@ async def _get_whoami(session: aiohttp.ClientSession) -> dict[str, Any] | None:
             WHOAMI_URL_DEV if HA_VERSION.endswith("0.dev0") else WHOAMI_URL, timeout=30
         )
     except (aiohttp.ClientError, asyncio.TimeoutError):
+        _LOGGER.debug("Failed to connect to whoami service", exc_info=True)
         return None
 
     try:
         raw_info = await resp.json()
     except (aiohttp.ClientError, ValueError):
+        _LOGGER.debug("Failed to parse whoami response", exc_info=True)
         return None
 
     return {
