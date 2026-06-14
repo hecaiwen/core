@@ -34,7 +34,7 @@ def get_scanner(
     host = config[DOMAIN][CONF_HOST]
     token = config[DOMAIN][CONF_TOKEN]
 
-    _LOGGER.info("Initializing with host %s (token %s...)", host, token[:5])
+    _LOGGER.debug("Initializing with host %s (token %s...)", host, token[:5])
 
     try:
         device = WifiRepeater(host, token)
