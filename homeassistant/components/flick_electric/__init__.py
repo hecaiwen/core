@@ -19,6 +19,10 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers.integration_setup import (
+    async_unload_entry as async_unload_entry_helper,
+    store_entry_data,
+)
 
 from .const import CONF_TOKEN_EXPIRY, DOMAIN
 
@@ -33,8 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Flick Electric from a config entry."""
     auth = HassFlickAuth(hass, entry)
 
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = FlickAPI(auth)
+    store_entry_data(hass, DOMAIN, entry, FlickAPI(auth))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -43,10 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id)
-    return unload_ok
+    return await async_unload_entry_helper(hass, entry, PLATFORMS, DOMAIN)
 
 
 class HassFlickAuth(AbstractFlickAuth):

@@ -18,6 +18,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.integration_setup import (
+    async_entry_reload_listener,
+    async_unload_entry as async_unload_entry_helper,
+    store_entry_data,
+)
 
 from .const import (
     CONF_BASE_PATH,
@@ -64,7 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         host_configuration=host_configuration,
         session=async_get_clientsession(hass),
     )
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    entry.async_on_unload(entry.add_update_listener(async_entry_reload_listener))
     coordinators: dict[str, SonarrDataUpdateCoordinator[Any]] = {
         "upcoming": CalendarDataUpdateCoordinator(hass, host_configuration, sonarr),
         "commands": CommandsDataUpdateCoordinator(hass, host_configuration, sonarr),
@@ -81,7 +86,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if isinstance(coordinator, StatusDataUpdateCoordinator):
             _version = coordinator.data.version
         coordinator.system_version = _version
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinators
+    store_entry_data(hass, DOMAIN, entry, coordinators)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     return True
@@ -114,14 +119,4 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id)
-
-    return unload_ok
-
-
-async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options update."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    return await async_unload_entry_helper(hass, entry, PLATFORMS, DOMAIN)
