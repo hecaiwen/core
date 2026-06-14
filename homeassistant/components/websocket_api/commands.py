@@ -273,7 +273,11 @@ def handle_get_states(
     try:
         serialized_states = [state.as_dict_json() for state in states]
     except (ValueError, TypeError):
-        pass
+        connection.logger.debug(
+            "Unable to serialize all states at once, falling back to "
+            "individual state serialization",
+            exc_info=True,
+        )
     else:
         _send_handle_get_states_response(connection, msg["id"], serialized_states)
         return
@@ -364,7 +368,11 @@ def handle_subscribe_entities(
             if not entity_ids or state.entity_id in entity_ids
         ]
     except (ValueError, TypeError):
-        pass
+        connection.logger.debug(
+            "Unable to serialize all states at once, falling back to "
+            "individual state serialization",
+            exc_info=True,
+        )
     else:
         _send_handle_entities_init_response(connection, msg["id"], serialized_states)
         return

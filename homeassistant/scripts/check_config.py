@@ -178,6 +178,7 @@ def check(config_dir, secrets=False):
         try:
             val = MOCKS["secrets"][1](ldr, node)
         except HomeAssistantError:
+            _LOGGER.exception("Error loading secret %s", node.value)
             val = None
         res["secrets"][node.value] = val
         return val

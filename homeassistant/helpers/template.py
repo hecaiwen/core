@@ -604,8 +604,12 @@ class Template:
                 )
             ):
                 return result
-        except (ValueError, TypeError, SyntaxError, MemoryError):
+        except (ValueError, TypeError, SyntaxError):
             pass
+        except MemoryError:
+            _LOGGER.error(
+                "MemoryError while parsing template result: %s", render_result
+            )
 
         return render_result
 

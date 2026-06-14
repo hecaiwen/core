@@ -350,8 +350,8 @@ class Store(Generic[_T]):
 
             try:
                 await self._async_write_data(self.path, data)
-            except (json_util.SerializationError, WriteError) as err:
-                _LOGGER.error("Error writing config for %s: %s", self.key, err)
+            except (json_util.SerializationError, WriteError):
+                _LOGGER.exception("Error writing config for %s", self.key)
 
     async def _async_write_data(self, path: str, data: dict) -> None:
         await self.hass.async_add_executor_job(self._write_data, self.path, data)

@@ -550,7 +550,9 @@ def _load_services_file(hass: HomeAssistant, integration: Integration) -> JSON_T
         return {}
     except (HomeAssistantError, vol.Invalid):
         _LOGGER.warning(
-            "Unable to parse services.yaml for the %s integration", integration.domain
+            "Unable to parse services.yaml for the %s integration",
+            integration.domain,
+            exc_info=True,
         )
         return {}
 
